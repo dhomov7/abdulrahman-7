@@ -508,7 +508,7 @@
           word.y = spot.y;
           word.loose = true;
           word.asleep = false;
-          word.vx = (tipX - prevX) * 3.2 + (Math.random() - 0.5) * 30;
+          word.vx = (tipX - prevX) * 0.7 + (Math.random() - 0.5) * 14;
           word.vy = reduced ? 0 : 20 + Math.random() * 50;
           word.vr = reduced ? 0 : (Math.random() - 0.5) * 2.4;
           changed = true;
@@ -536,9 +536,46 @@
           }
         }
       }
-      function step(dt) {
-        const ground = stage.clientHeight - 18;
+      function contain(word) {
+        const pad = 12;
         const width = stage.clientWidth;
+        const height = stage.clientHeight;
+        const extra = Math.abs(Math.sin(word.rot)) * word.h;
+        const minX = word.w + pad + extra;
+        const maxX = width - pad - extra;
+        if (minX < maxX) {
+          if (word.x < minX) {
+            word.x = minX;
+            if (word.vx < 0) word.vx = 0;
+          }
+          if (word.x > maxX) {
+            word.x = maxX;
+            if (word.vx > 0) word.vx = 0;
+          }
+        } else {
+          word.x = Math.min(width - pad, Math.max(pad, width / 2));
+          word.vx = 0;
+        }
+        const floor = height - pad - extra;
+        if (word.y > floor) {
+          word.y = floor;
+          word.vy = 0;
+          word.vx *= 0.3;
+          word.vr *= 0.15;
+          word.rot *= 0.65;
+          if (Math.abs(word.vx) < 22) {
+            word.vx = 0;
+            word.vr = 0;
+            word.asleep = true;
+          }
+        }
+        const top = pad + word.h;
+        if (word.y < top) {
+          word.y = top;
+          if (word.vy < 0) word.vy = 0;
+        }
+      }
+      function step(dt) {
         let locked = false;
         let moving = false;
         for (const word of words) {
@@ -569,41 +606,25 @@
             continue;
           }
           if (!word.loose || word.asleep) continue;
-          const floor = ground - word.h * 0.15;
           if (reduced) {
-            word.y = floor;
+            word.y = stage.clientHeight;
             word.asleep = true;
             continue;
           }
           moving = true;
           word.vy += 1900 * dt;
+          word.vx = Math.max(-180, Math.min(180, word.vx));
           word.x += word.vx * dt;
           word.y += word.vy * dt;
           word.rot += word.vr * dt;
-          word.vx *= 0.992;
-          word.vr *= 0.99;
-          if (word.y > floor) {
-            word.y = floor;
-            word.vy *= -0.12;
-            word.vx *= 0.55;
-            word.vr *= 0.4;
-            if (Math.abs(word.vy) < 40 && Math.abs(word.vx) < 18) {
-              word.vy = 0;
-              word.vx = 0;
-              word.vr = 0;
-              word.asleep = true;
-            }
-          }
-          if (word.x < word.w + 8) {
-            word.x = word.w + 8;
-            word.vx *= -0.3;
-          }
-          if (word.x > width - 8) {
-            word.x = width - 8;
-            word.vx *= -0.3;
-          }
+          word.vx *= 0.99;
+          word.vr *= 0.98;
         }
         separate();
+        for (const word of words) {
+          if (!word.loose || word.back) continue;
+          contain(word);
+        }
         return { locked, moving };
       }
       function wake() {
