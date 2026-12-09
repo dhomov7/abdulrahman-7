@@ -251,9 +251,9 @@
       }
       .desk[data-lit="false"] .paper-falloff {
         background:
-          radial-gradient(ellipse 95% 72% at var(--glow-x, 16%) 0%, rgba(255, 226, 170, 0.72), rgba(255, 196, 120, 0.2) 34%, transparent 62%),
-          linear-gradient(to left, rgba(0, 0, 0, 0.62), transparent 52%),
-          linear-gradient(to bottom, transparent 46%, rgba(0, 0, 0, 0.58));
+          radial-gradient(ellipse 68% 78% at var(--glow-x, 22%) var(--glow-y, 12%), rgba(255, 232, 186, 0.82), rgba(255, 204, 140, 0.22) 30%, transparent 60%),
+          linear-gradient(to left, rgba(0, 0, 0, 0.55), transparent 58%),
+          linear-gradient(to bottom, transparent 52%, rgba(0, 0, 0, 0.5));
       }
       .desk[data-lit="false"] .desk-paper {
         box-shadow: 0 18px 36px -24px rgba(0, 0, 0, 0.8);
@@ -526,12 +526,6 @@
       function drawFly() {
         const ctx = fit(fly, stage.clientWidth, stage.clientHeight);
         ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
-        const sheet = paperBox();
-        const frame = stageBox();
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(sheet.left - frame.left, sheet.top - frame.top, sheet.width, sheet.height);
-        ctx.clip();
         ctx.fillStyle = getComputedStyle(stage).getPropertyValue("--desk-ink").trim() || "#241c16";
         for (const word of words) {
           if (!word.loose && !word.back) continue;
@@ -542,7 +536,6 @@
           ctx.fillText(word.text, word.w / 2, word.h * 0.25);
           ctx.restore();
         }
-        ctx.restore();
       }
       function toStage(hx, hy) {
         const p = paperBox();
@@ -606,36 +599,43 @@
         }
       }
       function separate() {
-        const moving = words.filter((word) => word.loose && !word.back && !word.asleep);
-        for (let i = 0; i < moving.length; i += 1) {
-          for (let j = i + 1; j < moving.length; j += 1) {
-            const a = moving[i];
-            const b = moving[j];
-            const dx = b.x - b.w / 2 - (a.x - a.w / 2);
-            const dy = b.y - a.y;
+        const pile = words.filter((word) => word.loose && !word.back);
+        for (let i = 0; i < pile.length; i += 1) {
+          for (let j = i + 1; j < pile.length; j += 1) {
+            const a = pile[i];
+            const b = pile[j];
+            let dx = b.x - a.x;
+            let dy = b.y - a.y;
             const dist = Math.hypot(dx, dy) || 0.01;
-            if (dist >= 18) continue;
-            const push = (18 - dist) / 2;
-            a.x -= (dx / dist) * push;
-            a.y -= (dy / dist) * push;
-            b.x += (dx / dist) * push;
-            b.y += (dy / dist) * push;
+            const gap = Math.min(a.w, b.w) * 0.45 + 8;
+            if (dist >= gap) continue;
+            const push = (gap - dist) * 0.08;
+            dx /= dist;
+            dy /= dist;
+            a.x -= dx * push;
+            a.y -= dy * push;
+            b.x += dx * push;
+            b.y += dy * push;
+            const vx = (a.vx + b.vx) * 0.5;
+            const vy = (a.vy + b.vy) * 0.5;
+            a.vx = vx;
+            a.vy = vy;
+            b.vx = vx;
+            b.vy = vy;
           }
         }
       }
-      function paperInner() {
-        const p = paperBox();
-        const s = stageBox();
+      function pageInner() {
         const pad = 16;
         return {
-          left: p.left - s.left + pad,
-          top: p.top - s.top + pad,
-          right: p.right - s.left - pad,
-          bottom: p.bottom - s.top - pad,
+          left: pad,
+          top: pad,
+          right: Math.max(pad + 40, stage.clientWidth - pad),
+          bottom: Math.max(pad + 40, stage.clientHeight - pad),
         };
       }
       function contain(word) {
-        const box = paperInner();
+        const box = pageInner();
         const extra = Math.abs(Math.sin(word.rot)) * word.h * 0.45;
         const minX = box.left + word.w + extra;
         const maxX = box.right - extra;
@@ -713,21 +713,19 @@
           if (word.asleep && !tossed) continue;
           if (tossed) word.asleep = false;
           if (reduced) {
-            const box = paperInner();
+            const box = pageInner();
             word.y = box.bottom;
             word.asleep = true;
             continue;
           }
           moving = true;
-          const slide = tiltX * 560;
-          word.vx += (slide - word.vx) * Math.min(1, dt * 9);
-          word.vy += 1500 * dt;
-          if (shake > 0.05) {
-            word.vx += (Math.random() - 0.5) * shake * 70;
-            word.vy += (Math.random() - 0.45) * shake * 50;
-          }
+          word.vx += tiltX * 920 * dt;
+          word.vy += (780 + tiltY * 520) * dt;
+          word.vx *= 0.992;
+          word.vy *= 0.992;
           word.vr = 0;
-          word.vx = Math.max(-180, Math.min(180, word.vx));
+          word.vx = Math.max(-220, Math.min(220, word.vx));
+          word.vy = Math.max(-220, Math.min(220, word.vy));
           word.x += word.vx * dt;
           word.y += word.vy * dt;
           word.rot += (0 - word.rot) * Math.min(1, dt * 8);
@@ -1045,18 +1043,25 @@
         }
         kickMotion();
       }
+      let glowX = 22;
+      let glowY = 14;
       function poseLamp() {
         const angle = Math.max(-9, Math.min(9, sway));
         swing.style.transform = `rotate(${angle}deg)`;
-        paper.style.setProperty("--glow-x", `${14 + angle * 0.55}%`);
+        const aimX = 24 + angle * 3.4;
+        const aimY = 16 + Math.abs(angle) * 0.8;
+        glowX += (aimX - glowX) * 0.08;
+        glowY += (aimY - glowY) * 0.08;
+        paper.style.setProperty("--glow-x", `${glowX.toFixed(2)}%`);
+        paper.style.setProperty("--glow-y", `${glowY.toFixed(2)}%`);
       }
       function stepSway() {
         swayRaf = 0;
-        const pullTo = tiltX * 7;
+        const pullTo = tiltX * -7;
         sway += (pullTo - sway) * 0.06;
-        sway += (Math.random() - 0.5) * Math.min(shake, 0.4) * 0.12;
         poseLamp();
-        if (Math.abs(sway - pullTo) > 0.15 || shake > 0.08) {
+        const aimX = 24 + sway * 3.4;
+        if (Math.abs(sway - pullTo) > 0.08 || Math.abs(glowX - aimX) > 0.35) {
           swayRaf = requestAnimationFrame(stepSway);
         }
       }
