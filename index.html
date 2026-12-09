@@ -1075,11 +1075,6 @@
         addEventListener("devicemotion", onMotion);
         addEventListener("deviceorientation", onOrient);
       }
-        if (listening) return;
-        listening = true;
-        addEventListener("devicemotion", onMotion);
-        addEventListener("deviceorientation", onOrient);
-      }
       function armMotion() {
         const Motion = window.DeviceMotionEvent;
         const Orient = window.DeviceOrientationEvent;
