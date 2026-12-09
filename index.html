@@ -633,7 +633,7 @@
         row.replaceChildren();
         if (editing) {
           row.append(
-            button("حطها على الورقة", () => {
+            button("حفظ", () => {
               const next = write.value.trim();
               if (!next) return;
               text = next;
