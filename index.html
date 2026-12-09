@@ -655,14 +655,16 @@
         const floor = box.bottom - extra;
         if (word.y > floor) {
           word.y = floor;
-          word.vy = 0;
-          word.vx *= 0.3;
-          word.vr *= 0.15;
-          word.rot *= 0.65;
-          if (Math.abs(word.vx) < 16 && shake < 0.08 && Math.abs(tiltX) < 0.08) {
-            word.vx = 0;
-            word.vr = 0;
-            word.asleep = true;
+          if (word.vy > 0) word.vy = 0;
+          const sliding = Math.abs(tiltX) > 0.04 || shake > 0.05;
+          if (!sliding) {
+            word.vx *= 0.45;
+            word.vr *= 0.3;
+            if (Math.abs(word.vx) < 14) {
+              word.vx = 0;
+              word.vr = 0;
+              word.asleep = true;
+            }
           }
         }
         const top = box.top + word.h;
@@ -707,7 +709,7 @@
             continue;
           }
           if (!word.loose || word.back) continue;
-          const tossed = shake > 0.05 || Math.abs(tiltX) > 0.08 || Math.abs(tiltY) > 0.2;
+          const tossed = shake > 0.04 || Math.abs(tiltX) > 0.035;
           if (word.asleep && !tossed) continue;
           if (tossed) word.asleep = false;
           if (reduced) {
@@ -717,12 +719,13 @@
             continue;
           }
           moving = true;
-          word.vx += tiltX * 2800 * dt;
-          word.vy += 1700 * dt + tiltY * 900 * dt;
+          const slide = tiltX * 560;
+          word.vx += (slide - word.vx) * Math.min(1, dt * 9);
+          word.vy += 1500 * dt;
           if (shake > 0.05) {
-            word.vx += (Math.random() - 0.5) * shake * 160;
-            word.vy += (Math.random() - 0.55) * shake * 140;
-            word.vr += (Math.random() - 0.5) * shake * 2.4;
+            word.vx += (Math.random() - 0.5) * shake * 180;
+            word.vy += (Math.random() - 0.45) * shake * 150;
+            word.vr += (Math.random() - 0.5) * shake * 2.2;
           }
           word.vx = Math.max(-180, Math.min(180, word.vx));
           word.x += word.vx * dt;
@@ -1061,34 +1064,54 @@
           swayRaf = requestAnimationFrame(stepSway);
         }
       }
+      let listening = false;
+      let orientOn = false;
+      let motionOn = false;
       function listenMotion() {
+        if (listening) return;
+        listening = true;
+        orientOn = true;
+        motionOn = true;
+        addEventListener("devicemotion", onMotion);
+        addEventListener("deviceorientation", onOrient);
+      }
+        if (listening) return;
+        listening = true;
         addEventListener("devicemotion", onMotion);
         addEventListener("deviceorientation", onOrient);
       }
       function armMotion() {
         const Motion = window.DeviceMotionEvent;
         const Orient = window.DeviceOrientationEvent;
-        const needsAsk = Motion && typeof Motion.requestPermission === "function";
-        if (!needsAsk) {
-          if (!motionReady) {
-            motionReady = true;
-            listenMotion();
-          }
+        const askMotion = Motion && typeof Motion.requestPermission === "function";
+        const askOrient = Orient && typeof Orient.requestPermission === "function";
+        if (!askMotion && !askOrient) {
+          listenMotion();
           return;
         }
         if (motionReady) return;
         motionReady = true;
-        const ask = Motion.requestPermission();
-        const orientAsk = Orient && typeof Orient.requestPermission === "function" ? Orient.requestPermission() : Promise.resolve("granted");
-        Promise.all([ask, orientAsk]).then(([motionState]) => {
-          if (motionState === "granted") listenMotion();
-          else motionReady = false;
-        }).catch(() => {
-          motionReady = false;
-        });
+        if (askOrient) {
+          Orient.requestPermission().then((state) => {
+            if (state === "granted" && !orientOn) {
+              orientOn = true;
+              addEventListener("deviceorientation", onOrient);
+            }
+          }).catch(() => {});
+        }
+        if (askMotion) {
+          Motion.requestPermission().then((state) => {
+            if (state === "granted" && !motionOn) {
+              motionOn = true;
+              addEventListener("devicemotion", onMotion);
+            } else if (state !== "granted") motionReady = false;
+          }).catch(() => {
+            motionReady = false;
+          });
+        }
       }
-      if (!(window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function")) armMotion();
-      stage.addEventListener("pointerdown", armMotion);
+      addEventListener("click", armMotion);
+      addEventListener("touchend", armMotion);
 
       document.fonts.load(fontOf(32, 700)).then(() => document.fonts.ready).then(() => {
         relayout(false);
