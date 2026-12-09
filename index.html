@@ -120,7 +120,29 @@
         pointer-events: none;
         user-select: none;
       }
-      .desk-dent { pointer-events: none; }
+      .paper-size {
+        position: absolute;
+        left: 0.4rem;
+        bottom: 0.35rem;
+        z-index: 6;
+        width: 1.6rem;
+        height: 1.6rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: nesw-resize;
+        touch-action: none;
+      }
+      .paper-size::before,
+      .paper-size::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        background: var(--desk-faint);
+      }
+      .paper-size::before { width: 0.95rem; height: 2px; }
+      .paper-size::after { width: 2px; height: 0.95rem; }
       .desk-dent img { opacity: 0; filter: grayscale(1) contrast(0.6); }
       .desk[data-tool="eraser"] .desk-dent { pointer-events: auto; cursor: pointer; }
       .desk[data-tool="eraser"] .desk-dent img { opacity: 0.35; }
@@ -257,6 +279,7 @@
       <div class="desk-paper" id="paper">
         <canvas class="desk-settled" id="settled"></canvas>
         <textarea class="desk-write" id="write" dir="rtl" lang="ar" hidden></textarea>
+        <button type="button" class="paper-size" id="sizer" aria-label="عرض الورقة وطولها"></button>
       </div>
       <canvas class="desk-fly" id="fly"></canvas>
       <button type="button" class="desk-dent" id="dent" aria-label="حط الممحاة">
@@ -265,7 +288,7 @@
       <button type="button" class="desk-eraser" id="eraser" aria-label="الممحاة" aria-pressed="false">
         <img src="eraser.png" alt="" draggable="false" />
       </button>
-      <div class="desk-dock">
+      <div class="desk-dock" id="dock">
         <div class="desk-row" id="row"></div>
       </div>
       <div class="lamp" id="lamp">
@@ -296,6 +319,17 @@
       const dent = document.getElementById("dent");
       const write = document.getElementById("write");
       const row = document.getElementById("row");
+      const dock = document.getElementById("dock");
+      const sizer = document.getElementById("sizer");
+      try {
+        const savedPaper = JSON.parse(localStorage.getItem("abdulrahman-paper") || "null");
+        if (savedPaper && savedPaper.w && savedPaper.h) {
+          paper.style.width = `${savedPaper.w}px`;
+          paper.style.height = `${savedPaper.h}px`;
+        }
+      } catch {
+        /* the default paper size stays */
+      }
       const live = document.getElementById("live");
       let text = STARTER;
       try {
@@ -450,6 +484,12 @@
       function drawFly() {
         const ctx = fit(fly, stage.clientWidth, stage.clientHeight);
         ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
+        const sheet = paperBox();
+        const frame = stageBox();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(sheet.left - frame.left, sheet.top - frame.top, sheet.width, sheet.height);
+        ctx.clip();
         ctx.fillStyle = getComputedStyle(stage).getPropertyValue("--desk-ink").trim() || "#241c16";
         for (const word of words) {
           if (!word.loose && !word.back) continue;
@@ -460,6 +500,7 @@
           ctx.fillText(word.text, word.w / 2, word.h * 0.25);
           ctx.restore();
         }
+        ctx.restore();
       }
       function toStage(hx, hy) {
         const p = paperBox();
@@ -481,9 +522,13 @@
           });
         }
         words = next;
+        for (const word of words) {
+          if (word.loose && !word.back) contain(word);
+        }
         if (!held) park();
         drawSettled();
         drawFly();
+        placeDock();
         sync();
       }
       function sync() {
@@ -536,13 +581,22 @@
           }
         }
       }
+      function paperInner() {
+        const p = paperBox();
+        const s = stageBox();
+        const pad = 16;
+        return {
+          left: p.left - s.left + pad,
+          top: p.top - s.top + pad,
+          right: p.right - s.left - pad,
+          bottom: p.bottom - s.top - pad,
+        };
+      }
       function contain(word) {
-        const pad = 12;
-        const width = stage.clientWidth;
-        const height = stage.clientHeight;
-        const extra = Math.abs(Math.sin(word.rot)) * word.h;
-        const minX = word.w + pad + extra;
-        const maxX = width - pad - extra;
+        const box = paperInner();
+        const extra = Math.abs(Math.sin(word.rot)) * word.h * 0.45;
+        const minX = box.left + word.w + extra;
+        const maxX = box.right - extra;
         if (minX < maxX) {
           if (word.x < minX) {
             word.x = minX;
@@ -553,10 +607,10 @@
             if (word.vx > 0) word.vx = 0;
           }
         } else {
-          word.x = Math.min(width - pad, Math.max(pad, width / 2));
+          word.x = box.right - extra;
           word.vx = 0;
         }
-        const floor = height - pad - extra;
+        const floor = box.bottom - extra;
         if (word.y > floor) {
           word.y = floor;
           word.vy = 0;
@@ -569,11 +623,16 @@
             word.asleep = true;
           }
         }
-        const top = pad + word.h;
+        const top = box.top + word.h;
         if (word.y < top) {
           word.y = top;
           if (word.vy < 0) word.vy = 0;
         }
+      }
+      function placeDock() {
+        const p = paperBox();
+        const s = stageBox();
+        dock.style.top = `${p.bottom - s.top + 10}px`;
       }
       function step(dt) {
         let locked = false;
@@ -607,7 +666,8 @@
           }
           if (!word.loose || word.asleep) continue;
           if (reduced) {
-            word.y = stage.clientHeight;
+            const box = paperInner();
+            word.y = box.bottom;
             word.asleep = true;
             continue;
           }
@@ -693,7 +753,7 @@
       }
       stage.addEventListener("pointerdown", (e) => {
         const target = e.target;
-        if (target.closest(".desk-dock, .desk-credit, .lamp, textarea")) return;
+        if (target.closest(".desk-dock, .desk-credit, .lamp, .paper-size, textarea")) return;
         if (target.closest(".desk-dent")) {
           e.preventDefault();
           putDown();
@@ -854,6 +914,47 @@
         applyLit(!lit, true);
       });
       applyLit(lit, false);
+
+      let sizing = false;
+      let sizeX = 0;
+      let sizeY = 0;
+      let startW = 0;
+      let startH = 0;
+      function setPaper(w, h) {
+        const maxW = Math.max(280, stage.clientWidth - 24);
+        const maxH = Math.max(240, stage.clientHeight - 150);
+        paper.style.width = `${Math.max(260, Math.min(maxW, w))}px`;
+        paper.style.height = `${Math.max(220, Math.min(maxH, h))}px`;
+      }
+      sizer.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        sizing = true;
+        sizeX = event.clientX;
+        sizeY = event.clientY;
+        startW = paper.clientWidth;
+        startH = paper.clientHeight;
+        sizer.setPointerCapture(event.pointerId);
+      });
+      sizer.addEventListener("pointermove", (event) => {
+        if (!sizing) return;
+        setPaper(startW + (sizeX - event.clientX) * 2, startH + (event.clientY - sizeY));
+        relayout(true);
+      });
+      function endSize() {
+        if (!sizing) return;
+        sizing = false;
+        try {
+          localStorage.setItem("abdulrahman-paper", JSON.stringify({
+            w: paper.clientWidth,
+            h: paper.clientHeight,
+          }));
+        } catch {
+          /* the size still applies for this visit */
+        }
+      }
+      sizer.addEventListener("pointerup", endSize);
+      sizer.addEventListener("pointercancel", endSize);
 
       document.fonts.load(fontOf(32, 700)).then(() => document.fonts.ready).then(() => {
         relayout(false);
