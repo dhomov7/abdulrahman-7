@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>عبدالرحمن</title>
+    <meta name="description" content="ورقة أكتب عليها وأمسح." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --desk-bg: #e6dfd2;
+        --desk-sheet: #fbf7f1;
+        --desk-ink: #241c16;
+        --desk-faint: #8d7d6d;
+        --font: "IBM Plex Sans Arabic", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      button { font: inherit; cursor: pointer; }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .desk {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        color: var(--desk-ink);
+        background-color: var(--desk-bg);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.14  0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+        touch-action: none;
+        user-select: none;
+      }
+      .desk-paper {
+        position: absolute;
+        top: 6vh;
+        left: 50%;
+        width: min(34rem, calc(100vw - 1.5rem));
+        height: min(58vh, 36rem);
+        transform: translateX(-50%);
+        z-index: 3;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--desk-sheet);
+        box-shadow:
+          0 0 0 0.5px color-mix(in srgb, var(--desk-ink) 8%, transparent),
+          0 1px 2px color-mix(in srgb, var(--desk-ink) 14%, transparent),
+          0 22px 44px -28px color-mix(in srgb, var(--desk-ink) 55%, transparent);
+      }
+      .desk-settled, .desk-fly {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .desk-fly { z-index: 4; pointer-events: none; }
+      .desk-write {
+        position: absolute;
+        inset: 1.25rem 1.4rem 1.4rem;
+        z-index: 3;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        resize: none;
+        overflow: auto;
+        background: transparent;
+        color: var(--desk-ink);
+        caret-color: #9a3d32;
+        font-family: var(--font);
+        font-size: 1.35rem;
+        line-height: 1.85;
+        text-align: right;
+        touch-action: auto;
+        user-select: text;
+      }
+      .desk-eraser, .desk-dent {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 2;
+        width: 5.35rem;
+        height: 4.7rem;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        transform-origin: 2% 33%;
+      }
+      .desk[data-tool] { cursor: none; }
+      .desk[data-editing="true"] .desk-eraser,
+      .desk[data-editing="true"] .desk-dent,
+      .desk[data-editing="true"] .desk-fly { display: none; }
+      .desk-eraser {
+        z-index: 2;
+        cursor: grab;
+        filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--desk-ink) 16%, transparent));
+      }
+      .desk[data-tool="eraser"] .desk-eraser {
+        z-index: 8;
+        cursor: none;
+        pointer-events: none;
+      }
+      .desk-eraser img, .desk-dent img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+        user-select: none;
+      }
+      .desk-dent { pointer-events: none; }
+      .desk-dent img { opacity: 0; filter: grayscale(1) contrast(0.6); }
+      .desk[data-tool="eraser"] .desk-dent { pointer-events: auto; cursor: pointer; }
+      .desk[data-tool="eraser"] .desk-dent img { opacity: 0.35; }
+      .desk-dock {
+        position: absolute;
+        top: calc(6vh + min(58vh, 36rem) + 0.85rem);
+        left: 50%;
+        z-index: 7;
+        display: flex;
+        justify-content: center;
+        width: max-content;
+        max-width: calc(100vw - 1.25rem);
+        transform: translateX(-50%);
+        pointer-events: none;
+      }
+      .desk-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem 1rem;
+        min-height: 2.75rem;
+        pointer-events: auto;
+      }
+      .desk-quiet {
+        min-height: 2.75rem;
+        padding: 0.4rem 0.3rem;
+        border: 0;
+        background: none;
+        color: var(--desk-faint);
+        font-family: var(--font);
+        font-size: 1.2rem;
+        line-height: 1.2;
+        text-decoration: underline;
+        text-underline-offset: 0.28rem;
+      }
+      .desk-credit {
+        position: absolute;
+        top: max(0.8rem, env(safe-area-inset-top));
+        left: max(0.9rem, env(safe-area-inset-left));
+        z-index: 7;
+        color: var(--desk-faint);
+        font-family: var(--font);
+        font-size: 0.8rem;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="desk" id="stage">
+      <h1 class="sr-only">أفكاري</h1>
+      <p class="sr-only" id="live"></p>
+      <div class="desk-paper" id="paper">
+        <canvas class="desk-settled" id="settled"></canvas>
+        <textarea class="desk-write" id="write" dir="rtl" lang="ar" hidden></textarea>
+      </div>
+      <canvas class="desk-fly" id="fly"></canvas>
+      <button type="button" class="desk-dent" id="dent" aria-label="حط الممحاة">
+        <img src="eraser.png" alt="" draggable="false" />
+      </button>
+      <button type="button" class="desk-eraser" id="eraser" aria-label="الممحاة" aria-pressed="false">
+        <img src="eraser.png" alt="" draggable="false" />
+      </button>
+      <div class="desk-dock">
+        <div class="desk-row" id="row"></div>
+      </div>
+      <a class="desk-credit" href="https://x.com/Dhomov" target="_blank" rel="noreferrer">عبدالرحمن</a>
+    </main>
+    <script>
+      const STARTER = `أفكاري ...
+
+أكتب كثير وأمسح، وتجيني ألف فكرة وفكرة. إذا طبّقت الشيء مللت منه ورميته. ما أحب يمنعني شيء من أمر أبي أسويه.
+
+يعني الآن أقدر أكتب كلام كثير وأمسحه. لذلك قررت أخلي هالصفحة للأشياء اللي أبي أكتبها، وإذا طفشت منها مسحتها. دامك تشوف كلامي، جرّب: اكتب وامسح.
+
+حياكم الله بالموقع، وكل فترة بنسوي فعالية مختلفة.`;
+      const HAND = '"IBM Plex Sans Arabic", sans-serif';
+      const stage = document.getElementById("stage");
+      const paper = document.getElementById("paper");
+      const settled = document.getElementById("settled");
+      const fly = document.getElementById("fly");
+      const eraser = document.getElementById("eraser");
+      const dent = document.getElementById("dent");
+      const write = document.getElementById("write");
+      const row = document.getElementById("row");
+      const live = document.getElementById("live");
+      let text = STARTER;
+      let editing = false;
+      let words = [];
+      let held = false;
+      let tipX = 0;
+      let tipY = 0;
+      let prevX = 0;
+      let prevY = 0;
+      let angle = 0;
+      let raf = 0;
+      let last = performance.now();
+      let loose = 0;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function fontOf(size, weight = 400) {
+        return `${weight} ${size}px ${HAND}`;
+      }
+      function fit(canvas, w, h) {
+        const dpr = Math.min(2, devicePixelRatio || 1);
+        canvas.width = Math.max(1, Math.floor(w * dpr));
+        canvas.height = Math.max(1, Math.floor(h * dpr));
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.direction = "rtl";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "alphabetic";
+        return ctx;
+      }
+      function wrapParagraph(ctx, value, maxW, size) {
+        ctx.font = fontOf(size);
+        ctx.direction = "rtl";
+        const space = ctx.measureText(" ").width;
+        const parts = value.trim().split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = [];
+        let width = 0;
+        for (const part of parts) {
+          const w = ctx.measureText(part).width;
+          const gap = line.length ? space : 0;
+          if (line.length && width + gap + w > maxW) {
+            lines.push(line);
+            line = [{ text: part, w }];
+            width = w;
+          } else {
+            line.push({ text: part, w });
+            width += gap + w;
+          }
+        }
+        if (line.length) lines.push(line);
+        return { lines, space };
+      }
+      function wrapBody(ctx, value, maxW, size) {
+        const lines = [];
+        let space = 8;
+        for (const para of value.split("\n")) {
+          if (!para.trim()) {
+            lines.push([]);
+            continue;
+          }
+          const wrapped = wrapParagraph(ctx, para, maxW, size);
+          space = wrapped.space;
+          lines.push(...wrapped.lines);
+        }
+        return { lines, space };
+      }
+      function splitTitle(value) {
+        const raw = value.replace(/\r\n/g, "\n").trim();
+        const chunks = raw.split("\n");
+        const first = (chunks[0] || "").trim();
+        const rest = chunks.slice(1).join("\n").trim();
+        return first && first.length <= 28 && rest ? { title: first, body: rest } : { title: "", body: raw };
+      }
+      function blank(label, size, weight, hx, hy, w) {
+        return { text: label, size, weight, hx, hy, w, h: size, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, loose: false, back: false, asleep: false, wait: 0, prog: 0, fromX: 0, fromY: 0, fromRot: 0 };
+      }
+      function place(title, titleSize, titleW, lines, space, size, lineH, paperW) {
+        const out = [];
+        const padX = 32;
+        const padTop = 36;
+        let y = padTop + (title ? titleSize : size);
+        if (title) {
+          out.push(blank(title, titleSize, 700, paperW - padX, y, titleW));
+          y += titleSize * 1.15;
+        }
+        for (const line of lines) {
+          let x = paperW - padX;
+          line.forEach((word, index) => {
+            const wobble = ((out.length * 5 + index) % 5) - 2;
+            out.push(blank(word.text, size, 400, x, y + wobble * 0.4, word.w));
+            x -= word.w + space;
+          });
+          y += lineH;
+        }
+        return out;
+      }
+      function layout(ctx, value, paperW, paperH) {
+        const split = splitTitle(value);
+        const maxW = Math.max(80, paperW - 64);
+        let size = 26;
+        let next = [];
+        while (size >= 16) {
+          const titleSize = Math.round(size * 1.45);
+          ctx.font = fontOf(titleSize, 700);
+          ctx.direction = "rtl";
+          const titleW = split.title ? ctx.measureText(split.title).width : 0;
+          const wrapped = wrapBody(ctx, split.body, maxW, size);
+          const useTitle = titleW > 0 && titleW <= maxW;
+          const lines = useTitle ? wrapped.lines : wrapBody(ctx, value, maxW, size).lines;
+          const lineH = size * 1.82;
+          const blanks = lines.filter((line) => line.length === 0).length;
+          const h = 36 + (useTitle ? titleSize * 1.7 : 0) + (lines.length - blanks) * lineH + blanks * lineH * 0.45 + 28;
+          next = place(useTitle ? split.title : "", titleSize, titleW, lines, wrapped.space, size, lineH, paperW);
+          if ((h <= paperH && (titleW === 0 || titleW <= maxW)) || size === 16) break;
+          size -= 1;
+        }
+        return next;
+      }
+      function stageBox() { return stage.getBoundingClientRect(); }
+      function paperBox() { return paper.getBoundingClientRect(); }
+      function paintEraser(x, y, deg) {
+        const s = stageBox();
+        const ox = eraser.offsetWidth * 0.02;
+        const oy = eraser.offsetHeight * 0.33;
+        eraser.style.transform = `translate(${x - s.left - ox}px, ${y - s.top - oy}px) rotate(${deg}deg)`;
+      }
+      function park() {
+        const p = paperBox();
+        const h = eraser.offsetHeight;
+        tipX = p.left + 10;
+        tipY = p.bottom - 6 + h * 0.33;
+        angle = 0;
+        paintEraser(tipX, tipY, angle);
+        dent.style.transform = eraser.style.transform;
+      }
+      function drawSettled() {
+        const ctx = fit(settled, paper.clientWidth, paper.clientHeight);
+        ctx.clearRect(0, 0, paper.clientWidth, paper.clientHeight);
+        ctx.fillStyle = "#241c16";
+        for (const word of words) {
+          if (word.loose || word.back) continue;
+          ctx.font = fontOf(word.size, word.weight);
+          ctx.fillText(word.text, word.hx, word.hy);
+        }
+      }
+      function drawFly() {
+        const ctx = fit(fly, stage.clientWidth, stage.clientHeight);
+        ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
+        ctx.fillStyle = "#241c16";
+        for (const word of words) {
+          if (!word.loose && !word.back) continue;
+          ctx.font = fontOf(word.size, word.weight);
+          ctx.save();
+          ctx.translate(word.x - word.w / 2, word.y - word.h * 0.25);
+          ctx.rotate(word.rot);
+          ctx.fillText(word.text, word.w / 2, word.h * 0.25);
+          ctx.restore();
+        }
+      }
+      function toStage(hx, hy) {
+        const p = paperBox();
+        const s = stageBox();
+        return { x: p.left - s.left + hx, y: p.top - s.top + hy };
+      }
+      function relayout(keep) {
+        const ctx = settled.getContext("2d");
+        const next = layout(ctx, text, paper.clientWidth, paper.clientHeight);
+        if (keep) {
+          next.forEach((word, index) => {
+            const prev = words[index];
+            if (!prev || (!prev.loose && !prev.back)) return;
+            Object.assign(word, {
+              loose: prev.loose, back: prev.back, x: prev.x, y: prev.y, vx: prev.vx, vy: prev.vy,
+              rot: prev.rot, vr: prev.vr, asleep: prev.asleep, wait: prev.wait, prog: prev.prog,
+              fromX: prev.fromX, fromY: prev.fromY, fromRot: prev.fromRot,
+            });
+          });
+        }
+        words = next;
+        if (!held) park();
+        drawSettled();
+        drawFly();
+        sync();
+      }
+      function sync() {
+        const pending = words.filter((word) => word.loose || word.back).length;
+        if (pending !== loose) {
+          loose = pending;
+          renderButtons();
+        }
+      }
+      function rub(speed) {
+        if (speed < 7) return;
+        const p = paperBox();
+        const localX = tipX - p.left;
+        const localY = tipY - p.top;
+        let changed = false;
+        for (const word of words) {
+          if (word.loose || word.back) continue;
+          const near = localX >= word.hx - word.w - 14 && localX <= word.hx + 14 && localY >= word.hy - word.h * 0.95 && localY <= word.hy + word.h * 0.3;
+          if (!near) continue;
+          const spot = toStage(word.hx, word.hy);
+          word.x = spot.x;
+          word.y = spot.y;
+          word.loose = true;
+          word.asleep = false;
+          word.vx = (tipX - prevX) * 3.2 + (Math.random() - 0.5) * 30;
+          word.vy = reduced ? 0 : 20 + Math.random() * 50;
+          word.vr = reduced ? 0 : (Math.random() - 0.5) * 2.4;
+          changed = true;
+        }
+        if (changed) {
+          drawSettled();
+          wake();
+        }
+      }
+      function separate() {
+        const moving = words.filter((word) => word.loose && !word.back && !word.asleep);
+        for (let i = 0; i < moving.length; i += 1) {
+          for (let j = i + 1; j < moving.length; j += 1) {
+            const a = moving[i];
+            const b = moving[j];
+            const dx = b.x - b.w / 2 - (a.x - a.w / 2);
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy) || 0.01;
+            if (dist >= 18) continue;
+            const push = (18 - dist) / 2;
+            a.x -= (dx / dist) * push;
+            a.y -= (dy / dist) * push;
+            b.x += (dx / dist) * push;
+            b.y += (dy / dist) * push;
+          }
+        }
+      }
+      function step(dt) {
+        const ground = stage.clientHeight - 18;
+        const width = stage.clientWidth;
+        let locked = false;
+        let moving = false;
+        for (const word of words) {
+          if (word.back) {
+            moving = true;
+            if (reduced) {
+              word.loose = false;
+              word.back = false;
+              word.rot = 0;
+              locked = true;
+              continue;
+            }
+            word.wait -= dt;
+            if (word.wait > 0) continue;
+            word.prog = Math.min(1, word.prog + dt / 1.05);
+            const t = word.prog;
+            const k = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+            const home = toStage(word.hx, word.hy);
+            word.x = word.fromX + (home.x - word.fromX) * k;
+            word.y = word.fromY + (home.y - word.fromY) * k;
+            word.rot = word.fromRot * (1 - k);
+            if (word.prog >= 1) {
+              word.loose = false;
+              word.back = false;
+              word.rot = 0;
+              locked = true;
+            }
+            continue;
+          }
+          if (!word.loose || word.asleep) continue;
+          const floor = ground - word.h * 0.15;
+          if (reduced) {
+            word.y = floor;
+            word.asleep = true;
+            continue;
+          }
+          moving = true;
+          word.vy += 1900 * dt;
+          word.x += word.vx * dt;
+          word.y += word.vy * dt;
+          word.rot += word.vr * dt;
+          word.vx *= 0.992;
+          word.vr *= 0.99;
+          if (word.y > floor) {
+            word.y = floor;
+            word.vy *= -0.12;
+            word.vx *= 0.55;
+            word.vr *= 0.4;
+            if (Math.abs(word.vy) < 40 && Math.abs(word.vx) < 18) {
+              word.vy = 0;
+              word.vx = 0;
+              word.vr = 0;
+              word.asleep = true;
+            }
+          }
+          if (word.x < word.w + 8) {
+            word.x = word.w + 8;
+            word.vx *= -0.3;
+          }
+          if (word.x > width - 8) {
+            word.x = width - 8;
+            word.vx *= -0.3;
+          }
+        }
+        separate();
+        return { locked, moving };
+      }
+      function wake() {
+        if (!raf) raf = requestAnimationFrame(loop);
+      }
+      function loop(now) {
+        raf = 0;
+        const dt = Math.min(0.032, (now - last) / 1000);
+        last = now;
+        const result = step(dt);
+        drawFly();
+        if (result.locked) drawSettled();
+        sync();
+        if (result.moving) raf = requestAnimationFrame(loop);
+      }
+      function beginReturn(word, wait) {
+        word.back = true;
+        word.asleep = false;
+        word.wait = wait;
+        word.prog = 0;
+        word.fromX = word.x;
+        word.fromY = word.y;
+        word.fromRot = word.rot;
+      }
+      function restoreAll() {
+        let n = 0;
+        for (const word of words) {
+          if (!word.loose || word.back) continue;
+          beginReturn(word, n * 0.045);
+          n += 1;
+        }
+        if (n) wake();
+      }
+      function hitWord(clientX, clientY) {
+        const s = stageBox();
+        const x = clientX - s.left;
+        const y = clientY - s.top;
+        let best = -1;
+        let bestD = Infinity;
+        words.forEach((word, index) => {
+          if (!word.loose || word.back) return;
+          const d = Math.hypot(x - (word.x - word.w / 2), y - word.y);
+          if (d <= Math.max(26, Math.min(word.w, 72) / 2) && d < bestD) {
+            best = index;
+            bestD = d;
+          }
+        });
+        return best;
+      }
+      function putDown() {
+        held = false;
+        delete stage.dataset.tool;
+        eraser.setAttribute("aria-pressed", "false");
+        park();
+      }
+      function pickUp(e) {
+        held = true;
+        stage.dataset.tool = "eraser";
+        eraser.setAttribute("aria-pressed", "true");
+        prevX = e.clientX;
+        prevY = e.clientY;
+        tipX = e.clientX;
+        tipY = e.clientY;
+        angle = -4;
+        paintEraser(tipX, tipY, angle);
+      }
+      stage.addEventListener("pointerdown", (e) => {
+        const target = e.target;
+        if (target.closest(".desk-dock, .desk-credit, textarea")) return;
+        if (target.closest(".desk-dent")) {
+          e.preventDefault();
+          putDown();
+          return;
+        }
+        if (target.closest(".desk-eraser")) {
+          e.preventDefault();
+          pickUp(e);
+          return;
+        }
+        if (held) {
+          e.preventDefault();
+          prevX = tipX;
+          prevY = tipY;
+          tipX = e.clientX;
+          tipY = e.clientY;
+          paintEraser(tipX, tipY, -4);
+          rub(Math.hypot(tipX - prevX, tipY - prevY));
+          return;
+        }
+        const hit = hitWord(e.clientX, e.clientY);
+        if (hit < 0) return;
+        e.preventDefault();
+        beginReturn(words[hit], 0);
+        wake();
+      });
+      addEventListener("pointermove", (e) => {
+        if (!held) return;
+        const dx = e.clientX - tipX;
+        prevX = tipX;
+        prevY = tipY;
+        tipX = e.clientX;
+        tipY = e.clientY;
+        angle = -4 + Math.max(-8, Math.min(8, dx * 0.12));
+        paintEraser(tipX, tipY, angle);
+        rub(Math.hypot(dx, e.clientY - prevY));
+      });
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && held) putDown();
+      });
+      function button(label, onClick) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "desk-quiet";
+        el.textContent = label;
+        el.addEventListener("click", onClick);
+        return el;
+      }
+      function renderButtons() {
+        row.replaceChildren();
+        if (editing) {
+          row.append(
+            button("حطها على الورقة", () => {
+              const next = write.value.trim();
+              if (!next) return;
+              text = next;
+              live.textContent = text;
+              editing = false;
+              delete stage.dataset.editing;
+              write.hidden = true;
+              loose = 0;
+              renderButtons();
+              relayout(false);
+            }),
+            button("رجوع", () => {
+              editing = false;
+              delete stage.dataset.editing;
+              write.hidden = true;
+              renderButtons();
+            }),
+          );
+          return;
+        }
+        if (loose > 0) row.append(button("رجّع الكلام", restoreAll));
+        row.append(button("اكتب رسالة", () => {
+          editing = true;
+          stage.dataset.editing = "true";
+          write.hidden = false;
+          write.value = "";
+          write.focus();
+          renderButtons();
+        }));
+      }
+      live.textContent = text;
+      renderButtons();
+      document.fonts.load(fontOf(32, 700)).then(() => document.fonts.ready).then(() => {
+        relayout(false);
+        stage.dataset.ready = "true";
+      });
+      new ResizeObserver(() => {
+        if (stage.dataset.ready) relayout(true);
+      }).observe(stage);
+    </script>
+  </body>
+</html>
