@@ -78,6 +78,7 @@
         font-size: 1.35rem;
         line-height: 1.85;
         text-align: right;
+        outline: none;
         touch-action: auto;
         user-select: text;
       }
@@ -95,6 +96,7 @@
         transform-origin: 2% 33%;
       }
       .desk[data-tool] { cursor: none; }
+      .desk[data-editing="true"] .desk-settled,
       .desk[data-editing="true"] .desk-eraser,
       .desk[data-editing="true"] .desk-dent,
       .desk[data-editing="true"] .desk-fly { display: none; }
