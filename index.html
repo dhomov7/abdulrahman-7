@@ -220,14 +220,19 @@
         clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
         filter: drop-shadow(0 10px 12px rgba(90, 60, 20, 0.16));
       }
-      .desk[data-lit="true"] .lamp-shade {
-        filter: drop-shadow(0 14px 16px rgba(255, 176, 70, 0.45));
-      }
       .desk[data-lit="false"] .lamp-shade {
+        background: linear-gradient(#5c564c, #2c2824);
+        filter: none;
+      }
+      .desk[data-lit="true"] .lamp-shade {
         background: linear-gradient(#fff6df, #f0c56a);
         filter: drop-shadow(0 16px 18px rgba(255, 186, 70, 0.7));
       }
       .desk[data-lit="false"] .lamp-bulb {
+        background: #4a453e;
+        box-shadow: none;
+      }
+      .desk[data-lit="true"] .lamp-bulb {
         background: #fff1b8;
         box-shadow: 0 0 16px 8px rgba(255, 196, 80, 0.95);
       }
@@ -245,17 +250,15 @@
         inset: 0;
         z-index: 4;
         pointer-events: none;
-        background:
-          radial-gradient(ellipse 80% 70% at var(--glow-x, 24%) 12%, rgba(255, 220, 160, 0.16), transparent 46%),
-          radial-gradient(ellipse at 50% 48%, transparent 42%, rgba(36, 24, 14, 0.1) 78%, rgba(20, 12, 8, 0.22) 100%);
+        background: none;
       }
-      .desk[data-lit="false"] .paper-falloff {
+      .desk[data-lit="true"] .paper-falloff {
         background:
-          radial-gradient(ellipse 68% 78% at var(--glow-x, 22%) var(--glow-y, 12%), rgba(255, 232, 186, 0.82), rgba(255, 204, 140, 0.22) 30%, transparent 60%),
-          linear-gradient(to left, rgba(0, 0, 0, 0.55), transparent 58%),
-          linear-gradient(to bottom, transparent 52%, rgba(0, 0, 0, 0.5));
+          radial-gradient(ellipse 62% 74% at var(--glow-x, 22%) var(--glow-y, 14%), rgba(255, 232, 186, 0.9), rgba(255, 204, 140, 0.28) 32%, transparent 62%),
+          linear-gradient(to left, rgba(0, 0, 0, 0.5), transparent 60%),
+          linear-gradient(to bottom, transparent 55%, rgba(0, 0, 0, 0.48));
       }
-      .desk[data-lit="false"] .desk-paper {
+      .desk[data-lit="true"] .desk-paper {
         box-shadow: 0 18px 36px -24px rgba(0, 0, 0, 0.8);
       }
       .lamp-beam { display: none; }
@@ -271,8 +274,8 @@
         box-shadow: 0 0 10px 5px rgba(255, 196, 80, 0.9);
       }
       .desk[data-lit="false"] .lamp-bulb {
-        background: #fff1b8;
-        box-shadow: 0 0 16px 8px rgba(255, 196, 80, 0.95);
+        background: #4a453e;
+        box-shadow: none;
       }
       .lamp-pull {
         display: flex;
@@ -294,7 +297,7 @@
         transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
       .lamp-pull.is-dragging .lamp-cord { transition: none; }
-      .desk[data-lit="false"] .lamp-cord { background: #d9cbb8; }
+      .desk[data-lit="true"] .lamp-cord { background: #d9cbb8; }
       .lamp-bead {
         width: 0.7rem;
         height: 0.92rem;
@@ -526,6 +529,12 @@
       function drawFly() {
         const ctx = fit(fly, stage.clientWidth, stage.clientHeight);
         ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
+        const sheet = paperBox();
+        const frame = stageBox();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(sheet.left - frame.left, sheet.top - frame.top, sheet.width, sheet.height);
+        ctx.clip();
         ctx.fillStyle = getComputedStyle(stage).getPropertyValue("--desk-ink").trim() || "#241c16";
         for (const word of words) {
           if (!word.loose && !word.back) continue;
@@ -536,6 +545,7 @@
           ctx.fillText(word.text, word.w / 2, word.h * 0.25);
           ctx.restore();
         }
+        ctx.restore();
       }
       function toStage(hx, hy) {
         const p = paperBox();
@@ -625,17 +635,19 @@
           }
         }
       }
-      function pageInner() {
-        const pad = 16;
+      function paperInner() {
+        const p = paperBox();
+        const s = stageBox();
+        const pad = 14;
         return {
-          left: pad,
-          top: pad,
-          right: Math.max(pad + 40, stage.clientWidth - pad),
-          bottom: Math.max(pad + 40, stage.clientHeight - pad),
+          left: p.left - s.left + pad,
+          top: p.top - s.top + pad,
+          right: p.right - s.left - pad,
+          bottom: p.bottom - s.top - pad,
         };
       }
       function contain(word) {
-        const box = pageInner();
+        const box = paperInner();
         const extra = Math.abs(Math.sin(word.rot)) * word.h * 0.45;
         const minX = box.left + word.w + extra;
         const maxX = box.right - extra;
@@ -713,7 +725,7 @@
           if (word.asleep && !tossed) continue;
           if (tossed) word.asleep = false;
           if (reduced) {
-            const box = pageInner();
+            const box = paperInner();
             word.y = box.bottom;
             word.asleep = true;
             continue;
@@ -898,36 +910,38 @@
       const LIGHT = { bg: "#e6dfd2", sheet: "#fbf7f1", ink: "#241c16", faint: "#8d7d6d", caret: "#9a3d32" };
       const DARK = { bg: "#141210", sheet: "#fbf7f1", ink: "#241c16", faint: "#d9cbb8", caret: "#9a3d32" };
       const pull = document.getElementById("pull");
-      let lit = true;
+      let lit = false;
       let dragging = false;
       let startY = 0;
       let pullPx = 0;
       try {
-        if (localStorage.getItem("abdulrahman-lit") === "0") lit = false;
+        const savedLamp = localStorage.getItem("abdulrahman-lamp");
+        if (savedLamp === "1") lit = true;
+        else if (savedLamp == null && localStorage.getItem("abdulrahman-lit") === "0") lit = true;
       } catch {
-        /* keep the light on */
+        /* the lamp stays off, so the page stays in daylight */
       }
 
-      function applyLit(value, persist) {
-        lit = value;
-        stage.dataset.lit = lit ? "true" : "false";
-        const theme = lit ? LIGHT : DARK;
+      function applyLit(lampOn, persist) {
+        lit = lampOn;
+        stage.dataset.lit = lampOn ? "true" : "false";
+        const theme = lampOn ? DARK : LIGHT;
         stage.style.setProperty("--desk-bg", theme.bg);
         stage.style.setProperty("--desk-sheet", theme.sheet);
         stage.style.setProperty("--desk-ink", theme.ink);
         stage.style.setProperty("--desk-faint", theme.faint);
         stage.style.setProperty("--desk-caret", theme.caret);
-        pull.setAttribute("aria-pressed", lit ? "true" : "false");
-        pull.setAttribute("aria-label", lit ? "اسحب السلك للإطفاء" : "اسحب السلك للإضاءة");
+        pull.setAttribute("aria-pressed", lampOn ? "true" : "false");
+        pull.setAttribute("aria-label", lampOn ? "اسحب السلك للإطفاء" : "اسحب السلك للتشغيل");
         if (words.length) {
           drawSettled();
           drawFly();
         }
         if (persist) {
           try {
-            localStorage.setItem("abdulrahman-lit", lit ? "1" : "0");
+            localStorage.setItem("abdulrahman-lamp", lampOn ? "1" : "0");
           } catch {
-            /* the light still changes for this visit */
+            /* the lamp still changes for this visit */
           }
         }
       }
@@ -1048,10 +1062,10 @@
       function poseLamp() {
         const angle = Math.max(-9, Math.min(9, sway));
         swing.style.transform = `rotate(${angle}deg)`;
-        const aimX = 24 + angle * 3.4;
-        const aimY = 16 + Math.abs(angle) * 0.8;
-        glowX += (aimX - glowX) * 0.08;
-        glowY += (aimY - glowY) * 0.08;
+        const aimX = 28 + angle * 4.6;
+        const aimY = 18 + angle * 0.7;
+        glowX += (aimX - glowX) * 0.22;
+        glowY += (aimY - glowY) * 0.22;
         paper.style.setProperty("--glow-x", `${glowX.toFixed(2)}%`);
         paper.style.setProperty("--glow-y", `${glowY.toFixed(2)}%`);
       }
@@ -1060,7 +1074,7 @@
         const pullTo = tiltX * -7;
         sway += (pullTo - sway) * 0.06;
         poseLamp();
-        const aimX = 24 + sway * 3.4;
+        const aimX = 28 + sway * 4.6;
         if (Math.abs(sway - pullTo) > 0.08 || Math.abs(glowX - aimX) > 0.35) {
           swayRaf = requestAnimationFrame(stepSway);
         }
