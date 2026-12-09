@@ -204,6 +204,12 @@
       const row = document.getElementById("row");
       const live = document.getElementById("live");
       let text = STARTER;
+      try {
+        const saved = localStorage.getItem("abdulrahman-note");
+        if (saved && saved.trim()) text = saved;
+      } catch {
+        /* private mode still shows the default note */
+      }
       let editing = false;
       let words = [];
       let held = false;
@@ -629,6 +635,11 @@
               const next = write.value.trim();
               if (!next) return;
               text = next;
+              try {
+                localStorage.setItem("abdulrahman-note", text);
+              } catch {
+                /* the note still shows for this visit */
+              }
               live.textContent = text;
               editing = false;
               delete stage.dataset.editing;
@@ -651,7 +662,7 @@
           editing = true;
           stage.dataset.editing = "true";
           write.hidden = false;
-          write.value = "";
+          write.value = text;
           write.focus();
           renderButtons();
         }));
