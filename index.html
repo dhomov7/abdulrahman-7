@@ -38,18 +38,20 @@
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.14  0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
         touch-action: none;
         user-select: none;
+        transition: background-color 180ms ease, color 180ms ease;
       }
       .desk-paper {
         position: absolute;
         top: 6vh;
         left: 50%;
         width: min(34rem, calc(100vw - 1.5rem));
-        height: min(48vh, 30rem);
+        height: min(58vh, 36rem);
         transform: translateX(-50%);
         z-index: 3;
         overflow: hidden;
         border-radius: 2px;
         background: var(--desk-sheet);
+        transition: background-color 180ms ease;
         box-shadow:
           0 0 0 0.5px color-mix(in srgb, var(--desk-ink) 8%, transparent),
           0 1px 2px color-mix(in srgb, var(--desk-ink) 14%, transparent),
@@ -124,7 +126,7 @@
       .desk[data-tool="eraser"] .desk-dent img { opacity: 0.35; }
       .desk-dock {
         position: absolute;
-        top: calc(6vh + min(48vh, 30rem) + 0.45rem);
+        top: calc(6vh + min(58vh, 36rem) + 0.85rem);
         left: 50%;
         z-index: 7;
         display: flex;
@@ -165,97 +167,86 @@
         font-size: 0.8rem;
         text-decoration: none;
       }
-      .level {
+      .lamp {
         position: absolute;
-        left: 50%;
-        bottom: max(0.35rem, env(safe-area-inset-bottom));
-        z-index: 8;
+        top: 0;
+        left: max(0.35rem, calc(50% - 19.2rem));
+        z-index: 9;
         display: flex;
         flex-direction: column;
         align-items: center;
-        width: 9.2rem;
-        transform: translateX(-50%);
+        width: 3.6rem;
         pointer-events: none;
       }
-      .level-dial {
+      .lamp-cap {
+        width: 0.7rem;
+        height: 0.45rem;
+        background: #7d7468;
+        border-radius: 0 0 3px 3px;
+      }
+      .lamp-stem {
+        width: 2px;
+        height: 0.55rem;
+        background: #5c534a;
+      }
+      .lamp-shade {
         position: relative;
-        width: 8.4rem;
-        height: 8.4rem;
+        width: 3.15rem;
+        height: 1.85rem;
+        background: linear-gradient(#fff8ec, #f0d7a4 70%, #e4c48a);
+        clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+        filter: drop-shadow(0 10px 12px rgba(90, 60, 20, 0.16));
+      }
+      .desk[data-lit="true"] .lamp-shade {
+        filter: drop-shadow(0 14px 16px rgba(255, 176, 70, 0.45));
+      }
+      .desk[data-lit="false"] .lamp-shade {
+        background: linear-gradient(#3c362f, #2a251f);
+        filter: none;
+      }
+      .lamp-bulb {
+        position: absolute;
+        left: 50%;
+        bottom: 0.12rem;
+        width: 0.62rem;
+        height: 0.62rem;
+        margin-left: -0.31rem;
+        border-radius: 50%;
+        background: #ffe39a;
+        box-shadow: 0 0 10px 5px rgba(255, 196, 80, 0.9);
+      }
+      .desk[data-lit="false"] .lamp-bulb {
+        background: #5e564c;
+        box-shadow: none;
+      }
+      .lamp-pull {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 0;
+        padding: 0.2rem 0.8rem 0.6rem;
+        border: 0;
+        background: none;
         pointer-events: auto;
         touch-action: none;
-      }
-      .level-tick {
-        position: absolute;
-        width: 5px;
-        height: 5px;
-        margin: -2.5px 0 0 -2.5px;
-        border-radius: 1px;
-        background: color-mix(in srgb, var(--desk-ink) 28%, #c8c8c8);
-      }
-      .level-led {
-        position: absolute;
-        width: 7px;
-        height: 7px;
-        margin: -3.5px 0 0 -3.5px;
-        border-radius: 50%;
-        background: #ff8a1e;
-        box-shadow: 0 0 6px 2px rgba(255, 122, 24, 0.85);
-        pointer-events: none;
-      }
-      .level-knob {
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 5.15rem;
-        height: 5.15rem;
-        margin: -2.575rem 0 0 -2.575rem;
-        padding: 0;
-        border: 0;
-        border-radius: 50%;
-        background: radial-gradient(circle at 50% 40%, #ffffff 0%, #f3f3f3 42%, #e6e6e6 70%, #d0d0d0 100%);
-        box-shadow:
-          0 0 0 8px #d7d7d7,
-          0 0 0 10px #efefef,
-          0 12px 18px rgba(0, 0, 0, 0.16),
-          inset 0 1px 0 #fff,
-          inset 0 -10px 16px rgba(0, 0, 0, 0.05);
         cursor: grab;
       }
-      .level-knob:active { cursor: grabbing; }
-      .level-mark {
-        position: absolute;
-        left: 50%;
-        top: 18%;
-        width: 7px;
-        height: 15px;
-        margin-left: -3.5px;
-        border-radius: 4px;
-        background: linear-gradient(#c23a3a, #8d1c22);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-        pointer-events: none;
+      .lamp-pull.is-dragging { cursor: grabbing; }
+      .lamp-cord {
+        width: 1.5px;
+        height: calc(3.1rem + var(--pull, 0px));
+        background: #2c261f;
+        transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
-      .level-readout {
-        margin-top: -0.15rem;
-        color: color-mix(in srgb, var(--desk-ink) 55%, #8a8a8a);
-        font-family: ui-sans-serif, sans-serif;
-        letter-spacing: 0.28em;
-        text-align: center;
-        pointer-events: none;
-      }
-      .level-name {
-        display: block;
-        font-size: 0.62rem;
-      }
-      .level-pct {
-        display: block;
-        margin-top: 0.15rem;
-        font-size: 0.72rem;
-        letter-spacing: 0.08em;
-      }
-      @media (max-height: 740px) {
-        .level { width: 7.2rem; }
-        .level-dial { width: 6.6rem; height: 6.6rem; }
-        .level-knob { width: 4rem; height: 4rem; margin: -2rem 0 0 -2rem; }
+      .lamp-pull.is-dragging .lamp-cord { transition: none; }
+      .desk[data-lit="false"] .lamp-cord { background: #d9cbb8; }
+      .lamp-bead {
+        width: 0.7rem;
+        height: 0.92rem;
+        margin-top: -1px;
+        border-radius: 45%;
+        background: radial-gradient(circle at 32% 28%, #f6e7c8, #c49a62 58%, #7d5b34);
+        box-shadow: 0 2px 3px rgba(0, 0, 0, 0.28);
       }
     </style>
   </head>
@@ -277,16 +268,14 @@
       <div class="desk-dock">
         <div class="desk-row" id="row"></div>
       </div>
-      <div class="level" id="level">
-        <div class="level-dial" id="dial">
-          <button type="button" class="level-knob" id="knob" aria-label="مستوى الثيم" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <span class="level-mark"></span>
-          </button>
-        </div>
-        <div class="level-readout">
-          <span class="level-name">LEVEL</span>
-          <span class="level-pct" id="pct">0%</span>
-        </div>
+      <div class="lamp" id="lamp">
+        <span class="lamp-cap"></span>
+        <span class="lamp-stem"></span>
+        <span class="lamp-shade"><span class="lamp-bulb"></span></span>
+        <button type="button" class="lamp-pull" id="pull" aria-pressed="true" aria-label="اسحب السلك">
+          <span class="lamp-cord"></span>
+          <span class="lamp-bead"></span>
+        </button>
       </div>
       <a class="desk-credit" href="https://x.com/Dhomov" target="_blank" rel="noreferrer">عبدالرحمن</a>
     </main>
@@ -683,7 +672,7 @@
       }
       stage.addEventListener("pointerdown", (e) => {
         const target = e.target;
-        if (target.closest(".desk-dock, .desk-credit, .level, textarea")) return;
+        if (target.closest(".desk-dock, .desk-credit, .lamp, textarea")) return;
         if (target.closest(".desk-dent")) {
           e.preventDefault();
           putDown();
@@ -774,133 +763,76 @@
       }
       live.textContent = text;
       renderButtons();
-      const THEMES = [
-        { bg: "#e6dfd2", sheet: "#fbf7f1", ink: "#241c16", faint: "#8d7d6d", caret: "#9a3d32" },
-        { bg: "#e7d3b4", sheet: "#fbf6ec", ink: "#3a2618", faint: "#8a6a4e", caret: "#b85a28" },
-        { bg: "#1c1b19", sheet: "#2c2824", ink: "#f4efe8", faint: "#b3a394", caret: "#e7b089" },
-        { bg: "#121820", sheet: "#1c2633", ink: "#e7eef6", faint: "#8ea0b5", caret: "#8eb6ff" },
-        { bg: "#d7dee6", sheet: "#f5f8fb", ink: "#1a2430", faint: "#66788c", caret: "#2d5eae" },
-        { bg: "#d9d6c6", sheet: "#f7f6ee", ink: "#24281b", faint: "#6d735f", caret: "#5d6b2e" },
-        { bg: "#ead9d6", sheet: "#fbf5f3", ink: "#3a2226", faint: "#8d6a70", caret: "#b14d5e" },
-      ];
-      const dial = document.getElementById("dial");
-      const knob = document.getElementById("knob");
-      const pct = document.getElementById("pct");
-      let level = 0;
-      let turning = false;
+      const LIGHT = { bg: "#e6dfd2", sheet: "#fbf7f1", ink: "#241c16", faint: "#8d7d6d", caret: "#9a3d32" };
+      const DARK = { bg: "#141210", sheet: "#221e1a", ink: "#f6f1ea", faint: "#c4b5a6", caret: "#e7b089" };
+      const pull = document.getElementById("pull");
+      let lit = true;
+      let dragging = false;
+      let startY = 0;
+      let pullPx = 0;
       try {
-        const savedLevel = Number(localStorage.getItem("abdulrahman-level"));
-        if (Number.isFinite(savedLevel)) level = Math.max(0, Math.min(100, savedLevel));
+        if (localStorage.getItem("abdulrahman-lit") === "0") lit = false;
       } catch {
-        /* keep the original theme */
+        /* keep the light on */
       }
 
-      function mix(a, b, t) {
-        const parse = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(1 + i, 3 + i), 16));
-        const A = parse(a);
-        const B = parse(b);
-        return "#" + A.map((n, i) => Math.round(n + (B[i] - n) * t).toString(16).padStart(2, "0")).join("");
-      }
-
-      function paintTheme(value) {
-        const x = (value / 100) * (THEMES.length - 1);
-        const i = Math.min(THEMES.length - 2, Math.floor(x));
-        const t = x - i;
-        const A = THEMES[i];
-        const B = THEMES[i + 1];
-        stage.style.setProperty("--desk-bg", mix(A.bg, B.bg, t));
-        stage.style.setProperty("--desk-sheet", mix(A.sheet, B.sheet, t));
-        stage.style.setProperty("--desk-ink", mix(A.ink, B.ink, t));
-        stage.style.setProperty("--desk-faint", mix(A.faint, B.faint, t));
-        stage.style.setProperty("--desk-caret", mix(A.caret, B.caret, t));
-      }
-
-      function placeRing() {
-        dial.querySelectorAll(".level-tick, .level-led").forEach((node) => node.remove());
-        const size = dial.clientWidth;
-        const radius = size * 0.44;
-        for (let n = 0; n <= 18; n += 1) {
-          const deg = -135 + (n / 18) * 270;
-          const rad = (deg * Math.PI) / 180;
-          const tick = document.createElement("span");
-          tick.className = "level-tick";
-          tick.style.left = `${size / 2 + Math.sin(rad) * radius}px`;
-          tick.style.top = `${size / 2 - Math.cos(rad) * radius}px`;
-          dial.appendChild(tick);
-        }
-        const deg = -135 + (level / 100) * 270;
-        const rad = (deg * Math.PI) / 180;
-        const led = document.createElement("span");
-        led.className = "level-led";
-        led.style.left = `${size / 2 + Math.sin(rad) * radius}px`;
-        led.style.top = `${size / 2 - Math.cos(rad) * radius}px`;
-        dial.appendChild(led);
-      }
-
-      function setLevel(value, persist) {
-        level = Math.max(0, Math.min(100, value));
-        const deg = -135 + (level / 100) * 270;
-        knob.style.transform = `rotate(${deg}deg)`;
-        knob.setAttribute("aria-valuenow", String(Math.round(level)));
-        pct.textContent = `${Math.round(level)}%`;
-        paintTheme(level);
-        placeRing();
+      function applyLit(value, persist) {
+        lit = value;
+        stage.dataset.lit = lit ? "true" : "false";
+        const theme = lit ? LIGHT : DARK;
+        stage.style.setProperty("--desk-bg", theme.bg);
+        stage.style.setProperty("--desk-sheet", theme.sheet);
+        stage.style.setProperty("--desk-ink", theme.ink);
+        stage.style.setProperty("--desk-faint", theme.faint);
+        stage.style.setProperty("--desk-caret", theme.caret);
+        pull.setAttribute("aria-pressed", lit ? "true" : "false");
+        pull.setAttribute("aria-label", lit ? "اسحب السلك للإطفاء" : "اسحب السلك للإضاءة");
         if (words.length) {
           drawSettled();
           drawFly();
         }
         if (persist) {
           try {
-            localStorage.setItem("abdulrahman-level", String(Math.round(level)));
+            localStorage.setItem("abdulrahman-lit", lit ? "1" : "0");
           } catch {
-            /* the theme still applies for this visit */
+            /* the light still changes for this visit */
           }
         }
       }
 
-      function levelFromEvent(event) {
-        const box = dial.getBoundingClientRect();
-        const x = event.clientX - (box.left + box.width / 2);
-        const y = event.clientY - (box.top + box.height / 2);
-        let deg = (Math.atan2(x, -y) * 180) / Math.PI;
-        if (deg > 135) deg = deg > 180 ? -135 : 135;
-        if (deg < -135) deg = -135;
-        return ((deg + 135) / 270) * 100;
+      function setPull(px, spring) {
+        pullPx = Math.max(0, Math.min(86, px));
+        pull.classList.toggle("is-dragging", !spring);
+        pull.style.setProperty("--pull", `${pullPx}px`);
       }
 
-      knob.addEventListener("pointerdown", (event) => {
+      pull.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         event.stopPropagation();
-        turning = true;
-        knob.setPointerCapture(event.pointerId);
-        setLevel(levelFromEvent(event), false);
+        dragging = true;
+        startY = event.clientY;
+        pull.setPointerCapture(event.pointerId);
+        setPull(0, false);
       });
-      knob.addEventListener("pointermove", (event) => {
-        if (!turning) return;
-        setLevel(levelFromEvent(event), false);
+      pull.addEventListener("pointermove", (event) => {
+        if (!dragging) return;
+        setPull(event.clientY - startY, false);
       });
-      function endTurn() {
-        if (!turning) return;
-        turning = false;
-        setLevel(level, true);
+      function releasePull() {
+        if (!dragging) return;
+        const enough = pullPx > 22;
+        dragging = false;
+        setPull(0, true);
+        if (enough) applyLit(!lit, true);
       }
-      knob.addEventListener("pointerup", endTurn);
-      knob.addEventListener("pointercancel", endTurn);
-      knob.addEventListener("wheel", (event) => {
+      pull.addEventListener("pointerup", releasePull);
+      pull.addEventListener("pointercancel", releasePull);
+      pull.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
         event.preventDefault();
-        setLevel(level + Math.sign(event.deltaY) * 4, true);
-      }, { passive: false });
-      knob.addEventListener("keydown", (event) => {
-        const step = event.shiftKey ? 10 : 2;
-        if (event.key === "ArrowLeft" || event.key === "ArrowDown") setLevel(level - step, true);
-        else if (event.key === "ArrowRight" || event.key === "ArrowUp") setLevel(level + step, true);
-        else if (event.key === "Home") setLevel(0, true);
-        else if (event.key === "End") setLevel(100, true);
-        else return;
-        event.preventDefault();
+        applyLit(!lit, true);
       });
-      addEventListener("resize", () => placeRing());
-      setLevel(level, false);
+      applyLit(lit, false);
 
       document.fonts.load(fontOf(32, 700)).then(() => document.fonts.ready).then(() => {
         relayout(false);
